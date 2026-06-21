@@ -1,0 +1,45 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+
+export default function QueuePage({ params }: { params: { id: string } }) {
+  const [position, setPosition] = useState<number | null>(null);
+  const [admitted, setAdmitted] = useState(false);
+  const userId = 'demo-user'; // replace with real auth session id
+
+  useEffect(() => {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+
+    fetch(`${apiUrl}/api/queue/${params.id}/join`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId }),
+    });
+
+    const interval = setInterval(async () => {
+      const res = await fetch(`${apiUrl}/api/queue/${params.id}/status?userId=${userId}`);
+      const data = await res.json();
+      if (data.admitted) {
+        setAdmitted(true);
+        clearInterval(interval);
+        window.location.href = `/events/${params.id}/seats`;
+      } else {
+        setPosition(data.position);
+      }
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [params.id]);
+
+  return (
+    <main className="max-w-md mx-auto px-6 py-24 text-center">
+      <h1 className="text-2xl font-semibold mb-4">You're in line</h1>
+      <p className="text-5xl font-bold text-accent mb-4">
+        {position !== null ? `#${position + 1}` : '...'}
+      </p>
+      <p className="text-gray-500">
+        {admitted ? "You're in — redirecting..." : "Hang tight, you'll be let in automatically."}
+      </p>
+    </main>
+  );
+}
